@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.bg-transition {
+    position: relative;
+    overflow: hidden;
+    transition: color 0.5s ease-in-out;
+}
+
+.bg-transition::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 100%;
+    background-color: #27272a;
+    transition: width 0.4s ease-in-out;
+    z-index: 1;
+}
+
+.bg-transition:hover::before {
+    width: 100%;
+}
+
+.bg-transition:hover {
+    color: white;
+}
+
+.bg-transition-content {
+    position: relative;
+    z-index: 2;
+}
+
+.area {
+    position: absolute;
+    width: 150px;
+    height: 150px;
+    padding: 5px;
+    border: 1px solid gray;
+    background-color: rgba(0, 0, 0, 0.3);
+    color: white;
+    cursor: move;
+    z-index: 10;
+}
+
+#canvas .ui-resizable-handle {
+    width: 10px;
+    height: 10px;
+    background-color: #ffffff;
+    border: 1px solid #000000;
+    position: absolute;
+}
+
+.ui-resizable-n {
+    top: -10px;
+    left: 50%;
+    cursor: n-resize;
+}
+
+.ui-resizable-e {
+    right: -10px;
+    top: 50%;
+    cursor: e-resize;
+}
+
+.ui-resizable-s {
+    bottom: -10px;
+    left: 50%;
+    cursor: s-resize;
+}
+
+.ui-resizable-w {
+    left: -10px;
+    top: 50%;
+    cursor: w-resize;
+}
+
+.ui-resizable-nw {
+    left: -10px;
+    top: -10px;
+    cursor: nw-resize;
+}
+
+.ui-resizable-ne {
+    top: -10px;
+    right: -10px;
+    cursor: ne-resize;
+}
+
+.ui-resizable-sw {
+    bottom: -10px;
+    left: -10px;
+    cursor: sw-resize;
+}
+
+.ui-resizable-se {
+    bottom: -10px;
+    right: -10px;
+    cursor: se-resize;
+}
+
+.p_x, .p_y, .p_w, .p_h {
+    display: none;
+}
+
+.area-unsaved {
+    background-color: rgba(0, 0, 0, 0.3);
+    border: 1px dotted red;
+}
+
+.area-saved {
+    background-color: rgba(0, 150, 255, 0.3);
+    border: 1px solid black;
+}
+
+.btnEdit, .btnDelete, .btnSave {
+    display: inline-block;
+}
+
+.copied {
+    animation: copied-animation 1s ease-out;
+}
+
+@keyframes copied-animation {
+    from {
+        background-color: gray;
+    }
+    to {
+        background-color: green;
+    }
+}
+
+.image-active span {
+    @apply bg-zinc-950
+}
+
+.carousel-active {
+    @apply bg-zinc-950 text-white
+}
+
+.map-item {
+    position: absolute;
+    cursor: pointer;
+    border-style: solid;
+    border-width: 2px;
+    border-color: transparent;
+    background-color: rgba(255, 0, 0, 0);
+}
+
+
+@keyframes slideDown {
+    0% {
+        opacity: 0;
+        transform: translateY(-5%);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dropdown-content {
+    animation: slideDown 0.4s ease-in-out forwards;
+}
+
+@layer components {
+
+}

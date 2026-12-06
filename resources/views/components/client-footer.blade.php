@@ -1,6 +1,32 @@
-<footer class="border-t border-gray-200 bg-[#f5f5f5] print:hidden">
-    <div class="mx-auto max-w-[1440px] px-4">
-        <div class="grid gap-x-8 gap-y-7 py-7 text-base text-gray-600 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.2fr_0.65fr_0.85fr]">
+<style>
+    /* Footer layout is self-contained because the deployed Vite bundle can predate this template. */
+    .ep-footer { border-top: 1px solid #e5e7eb; background: #f5f5f5; color: #4b5563; font-size: 16px; }
+    .ep-footer__container { max-width: 1440px; margin: 0 auto; padding: 0 16px; }
+    .ep-footer__grid { display: grid; grid-template-columns: 1.2fr 1.2fr .65fr .85fr; align-items: start; column-gap: 32px; row-gap: 28px; padding-top: 28px; padding-bottom: 28px; }
+    .ep-footer h2 { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; color: #000; font-size: 18px; font-weight: 600; }
+    .ep-footer p { margin: 0 0 8px; }
+    .ep-footer address { font-style: normal; }
+    .ep-footer a { color: inherit; text-decoration: none; }
+    .ep-footer a:hover { color: #b91c1c; text-decoration: underline; }
+    .ep-footer__phone { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .ep-footer__phone svg { width: 16px; height: 16px; flex: none; }
+    .ep-footer__links { list-style: none; margin: 0; padding: 0; }
+    .ep-footer__links li { margin-bottom: 8px; }
+    .ep-footer__social { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ep-footer__social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #e5e7eb; border-radius: 4px; background: #fff; }
+    .ep-footer__social a:hover { border-color: #ef4444; }
+    .ep-footer__social img { display: block; width: 22px; height: 22px; }
+    .ep-footer__bottom { border-top: 1px solid #e5e7eb; background: #ececec; padding: 16px 0; font-size: 14px; }
+    .ep-footer__bottom .ep-footer__container { display: flex; justify-content: space-between; gap: 16px; }
+    .ep-footer__bottom p { margin: 0; }
+    .ep-footer__bottom a { color: #15803d; }
+    @media (max-width: 1023px) { .ep-footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 639px) { .ep-footer__grid { grid-template-columns: 1fr; } .ep-footer__bottom .ep-footer__container { flex-direction: column; gap: 4px; } }
+    @media print { .ep-footer { display: none; } }
+</style>
+<footer class="ep-footer print:hidden">
+    <div class="ep-footer__container">
+        <div class="ep-footer__grid">
             <section>
                 <h2 class="mb-3 border-b border-gray-200 pb-2 text-lg font-semibold text-black">সম্পাদকীয়</h2>
                 <div class="space-y-2">
@@ -15,15 +41,15 @@
                 <address class="space-y-2 not-italic">
                     <p>টাওয়ার-এ (২য় তলা), হাউস-১৩, রোড-১৭, বনানী, ঢাকা-১২১৩।</p>
                     <p><span class="font-semibold text-black">কর্পোরেট অফিস</span><br>১৬ টাওয়ার হ্যামলেট, ৩য়, ৭ম, ৮ম, ১৩তম ও ১৪তম তলা<br>কামাল আতাতুর্ক অ্যাভিনিউ, বনানী<br>ঢাকা-১২১৩, বাংলাদেশ</p>
-                    <a href="tel:+8802226603352" class="flex items-center gap-2 hover:text-red-700"><svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 8.5c0-2 4-4 9-4s9 2 9 4v2l-4 1-1.5-2h-7L7 11.5l-4-1v-2ZM5 17h14M8 14h8M7 20h10"/></svg><span>০২-২২৬৬০৩৩৫২</span></a>
-                    <a href="tel:+8801897664656" class="flex items-center gap-2 hover:text-red-700"><svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 3h4l2 5-2.5 2a16 16 0 0 0 6.5 6.5L16 14l5 2v4a2 2 0 0 1-2 2C9.6 22 2 14.4 2 5a2 2 0 0 1 2-2Z"/></svg><span>০১৮৯৭-৬৬৪৬৫৬</span></a>
+                    <a href="tel:+8802226603352" class="ep-footer__phone hover:text-red-700"><svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 8.5c0-2 4-4 9-4s9 2 9 4v2l-4 1-1.5-2h-7L7 11.5l-4-1v-2ZM5 17h14M8 14h8M7 20h10"/></svg><span>০২-২২৬৬০৩৩৫২</span></a>
+                    <a href="tel:+8801897664656" class="ep-footer__phone hover:text-red-700"><svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 3h4l2 5-2.5 2a16 16 0 0 0 6.5 6.5L16 14l5 2v4a2 2 0 0 1-2-2C9.6 22 2 14.4 2 5a2 2 0 0 1 2-2Z"/></svg><span>০১৮৯৭-৬৬৪৬৫৬</span></a>
                     <p>ইমেইল <a href="mailto:dailyadinbd@gmail.com" class="hover:text-red-700">dailyadinbd@gmail.com</a></p>
                 </address>
             </section>
 
             <nav aria-label="প্রয়োজনীয় লিংক">
                 <h2 class="mb-3 border-b border-gray-200 pb-2 text-lg font-semibold text-black">প্রয়োজনীয় লিংক</h2>
-                <ul class="space-y-2">
+                <ul class="ep-footer__links space-y-2">
                     <li><a href="https://www.dailyadin.com/#advertisement" class="hover:text-red-700 hover:underline">বিজ্ঞাপন</a></li>
                     <li><a href="https://www.dailyadin.com/#terms-and-conditions" class="hover:text-red-700 hover:underline">নীতি ও শর্ত</a></li>
                     <li><a href="https://www.dailyadin.com/about-us" class="hover:text-red-700 hover:underline">আমাদের সম্পর্কে</a></li>
@@ -34,7 +60,7 @@
 
             <section>
                 <h2 class="mb-3 border-b border-gray-200 pb-2 text-lg font-semibold text-black">আমাদের সোশ্যাল মিডিয়া</h2>
-                <div class="flex flex-wrap gap-2">
+                <div class="ep-footer__social flex flex-wrap gap-2">
                     @foreach ([
                         ['https://www.facebook.com/dailyadinbd', 'facebook', 'Facebook'],
                         ['https://x.com/dailyadinbd', 'x', 'X'],
@@ -49,8 +75,8 @@
             </section>
         </div>
     </div>
-    <div class="border-t border-gray-200 bg-[#ececec] py-4">
-        <div class="mx-auto flex max-w-[1440px] flex-col gap-1 px-4 text-sm text-gray-600 sm:flex-row sm:justify-between sm:gap-4">
+    <div class="ep-footer__bottom">
+        <div class="ep-footer__container">
             <p>© স্বত্ব {{ now()->year }}, দৈনিক এদিন</p>
             <p>Design &amp; Developed by <a href="https://northsouthgroup.com/" class="text-green-700 hover:underline">NorthSouth Tech Solutions</a>.</p>
         </div>

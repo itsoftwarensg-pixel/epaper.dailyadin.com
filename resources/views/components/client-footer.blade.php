@@ -31,7 +31,7 @@
                 <h2 class="mb-3 border-b border-gray-200 pb-2 text-lg font-semibold text-black">সম্পাদকীয়</h2>
                 <div class="space-y-2">
                     <p><span class="font-semibold text-black">ভারপ্রাপ্ত সম্পাদক:</span> মো. সাইদুল ইসলাম সাজু</p>
-                    <p><span class="font-semibold text-black">প্রকাশ:</span> ইউসুফ আলী খান</p>
+                    <p><span class="font-semibold text-black">প্রকাশক :</span> ইউসুফ আলী খান</p>
                     <p>শরীয়তপুর প্রিন্টিং প্রেস ২৮/বি, টয়েনবি সার্কুলার রোড, মতিঝিল-১০০০, ঢাকা থেকে মুদ্রিত</p>
                 </div>
             </section>

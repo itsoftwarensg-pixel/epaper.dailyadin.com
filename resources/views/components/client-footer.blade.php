@@ -77,7 +77,7 @@
     </div>
     <div class="ep-footer__bottom">
         <div class="ep-footer__container">
-            <p>© স্বত্ব {{ now()->year }}, দৈনিক এদিন</p>
+            <p>কপিরাইট © {{ convert_date_en_to_bn(date('Y'), 'Y') }} দৈনিক এদিন</p>
             <p>Design &amp; Developed by <a href="https://northsouthgroup.com/" class="text-green-700 hover:underline">NorthSouth Tech Solutions</a>.</p>
         </div>
     </div>

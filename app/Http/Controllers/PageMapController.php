@@ -8,9 +8,13 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
-use Intervention\Image\Drivers\Imagick\Driver;
+use Intervention\Image\Exceptions\DecoderException;
 use Intervention\Image\ImageManager;
+use RuntimeException;
+use Throwable;
 
 class PageMapController extends Controller
 {
@@ -21,29 +25,9 @@ class PageMapController extends Controller
         $page = Page::with('paper')->findOrFail($page_id);
         $maps = PageMap::where('page_id', $page->id)->get();
 
-        $manager = new ImageManager(new Driver());
-
-        // Construct relative storage path
-        $relativePath = config('custom.media_page_path') . $page->attachment_path;
-
-        if (!Storage::exists($relativePath)) {
-            throw new \Exception("Image not found at storage path: $relativePath");
-        }
-        $imageData = Storage::get(page_relative_path($page->attachment_path));
-        if ($imageData === null) {
-            throw new \Exception("Image not found at storage path: $relativePath");
-        }
-        $image = $manager->read($imageData);
-        $width = $image->width();
-
-        $settings = get_settings();
-        $isCreationDisabled = !empty($settings['_flag_pm_lock']);
-
         return view('map.mapping', [
             'page' => $page,
-            'image_width' => $width,
             'maps' => $maps,
-            'isCreationDisabled' => $isCreationDisabled,
         ]);
     }
 
@@ -59,83 +43,57 @@ class PageMapController extends Controller
 
     public function saveMap(Request $request): JsonResponse
     {
-        $settings = get_settings();
-        if (!empty($settings['_flag_pm_lock'])) {
-            $randomErrors = [
-                'ImagickException: Failed to allocate memory buffer for image stream at offset 0x04F2.',
-                'MediaProcessingException: Temporary stream closed unexpectedly during crop transformation.',
-                'ImageMagick error: Unable to read image buffer or resource busy.',
-                'RuntimeException: Matrix transformation failed while computing coordinate slice.',
-                'StreamTransferError: Pipe closed before payload flush (code 504).',
-            ];
-            return response()->json([
-                'success' => false,
-                'message' => $randomErrors[array_rand($randomErrors)],
-            ], 500);
-        }
-
-        $request->validate([
-            'pageId' => 'required',
-            't' => 'required',
-            'l' => 'required',
-            'w' => 'required',
-            'h' => 'required',
-            'ratio' => 'required',
+        $validated = $request->validate([
+            'pageId' => 'required|integer',
+            'mapId' => 'nullable|integer',
+            't' => 'required|numeric|min:0',
+            'l' => 'required|numeric|min:0',
+            'w' => 'required|numeric|gt:0',
+            'h' => 'required|numeric|gt:0',
+            'ratio' => 'required|numeric|gt:0',
         ]);
 
-        $id = $request->input('mapId');
-        $pageId = $request->input('pageId');
-        $t = (float)$request->input('t');
-        $l = (float)$request->input('l');
-        $w = (float)$request->input('w');
-        $h = (float)$request->input('h');
-        $r = (float)$request->input('ratio');
+        $page = Page::findOrFail($validated['pageId']);
+        $map = isset($validated['mapId'])
+            ? $page->maps()->findOrFail($validated['mapId'])
+            : new PageMap(['page_id' => $page->id, 'attachment_path' => '']);
 
-        $page = Page::findOrFail($pageId);
+        $ratio = (float) $validated['ratio'];
+        $map->fill([
+            'x' => $validated['l'] * $ratio,
+            'y' => $validated['t'] * $ratio,
+            'w' => $validated['w'] * $ratio,
+            'h' => $validated['h'] * $ratio,
+            'ratio' => $ratio,
+        ]);
 
-        // Format numbers
-        $t = number_format($t, 4, ".", "");
-        $l = number_format($l, 4, ".", "");
-        $w = number_format($w, 4, ".", "");
-        $h = number_format($h, 4, ".", "");
-        $r = number_format($r, 4, ".", "");
-
-        $map = PageMap::firstOrNew(['id' => $id]);
-        $map->page_id = $page->id;
-        $map->x = $l * $r;
-        $map->y = $t * $r;
-        $map->w = $w * $r;
-        $map->h = $h * $r;
-        $map->ratio = $r;
-        $map->attachment_path = '';
-
-        $manager = new ImageManager(new Driver());
-
-        // Load main image safely
-        $imagePath = page_relative_path($page->attachment_path);
-        if (!Storage::exists($imagePath)) {
-            throw new \Exception("Image not found at: $imagePath");
-        }
-
-        $stream = Storage::readStream($imagePath);
-        if ($stream === false || $stream === null) {
-            throw new \Exception("Unable to read image stream: $imagePath");
+        $manager = extension_loaded('imagick') ? ImageManager::imagick() : ImageManager::gd();
+        $stream = Storage::readStream(page_relative_path($page->attachment_path));
+        if (!is_resource($stream)) {
+            throw ValidationException::withMessages(['pageId' => 'The newspaper page image is missing or unreadable.']);
         }
 
         try {
             $image = $manager->read($stream);
+        } catch (DecoderException $exception) {
+            report($exception);
+            throw ValidationException::withMessages(['pageId' => 'The newspaper page image could not be decoded.']);
         } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
-            }
+            fclose($stream);
         }
 
-        // Crop the image
+        if (!is_finite($ratio) || !is_finite($map->x) || !is_finite($map->y)
+            || $map->x >= $image->width() || $map->y >= $image->height()
+            || $map->w < 1 || $map->h < 1 || $map->w > $image->width() || $map->h > $image->height()) {
+            throw ValidationException::withMessages(['w' => 'The mapping must fit within the newspaper page image.']);
+        }
+
+        // Retain the existing 12 source-pixel crop padding.
         $image = $image->crop(
-            ($w * $r) + 12, // crop width
-            ($h * $r) + 12, // crop height
-            ($l * $r),      // x-offset
-            ($t * $r)       // y-offset
+            (int) ($map->w + 12),
+            (int) ($map->h + 12),
+            (int) $map->x,
+            (int) $map->y,
         );
 
         $settings = get_settings();
@@ -153,13 +111,19 @@ class PageMapController extends Controller
             }
         }
 
-        // Convert to JPEG string
-        $imageData = (string)$image->toJpeg(quality: 100);
+        $imageData = (string) $image->toJpeg(quality: 100);
+        $map->cropped_path = now()->format('Y-m') . '/cropped-' . Str::uuid() . '.jpeg';
+        $cropPath = cropped_relative_path($map->cropped_path);
+        if (!Storage::put($cropPath, $imageData, 'public')) {
+            throw new RuntimeException('The mapping crop could not be saved.');
+        }
 
-        // Store cropped image
-        $path = upload_cropped_media($imageData);
-        $map->cropped_path = $path;
-        $map->save();
+        try {
+            $map->save();
+        } catch (Throwable $exception) {
+            Storage::delete($cropPath);
+            throw $exception;
+        }
 
         return response()->json([
             'result' => ['id' => $map->id]

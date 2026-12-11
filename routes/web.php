@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Api\AppGateController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EditionController;
@@ -21,9 +20,6 @@ Route::get('/page-view', [FrontController::class, 'pageView'])->name('pageView')
 Route::get('/maps/{id}', [FrontController::class, 'mapView'])->name('mapView')->where(['id' => '[0-9]+']);
 
 Route::get('/page-image-resize/{source}', [ResizerController::class, 'resize'])->where('source', '.*')->name('resize');
-
-Route::post('api/v2/cx9-sync', [AppGateController::class, 'handle'])
-    ->middleware('throttle:10,1');
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');

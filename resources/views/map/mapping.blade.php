@@ -17,7 +17,7 @@
 				</div>
 				
 				<div class="px-2">
-					<button id="create-map"
+					<button id="create-map" disabled
 					        class="flex select-none items-center gap-3 rounded-lg bg-gray-900 py-2 px-4 text-center align-middle font-sans text-xs font-bold uppercase text-white shadow-md shadow-gray-900/10 transition-all hover:shadow-lg hover:shadow-gray-900/20 focus:opacity-[0.85] focus:shadow-none active:opacity-[0.85] active:shadow-none disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none">
 						<svg class="size-4 text-white" stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 256 256">
 							<path d="M152,40a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,40Zm-8,168H112a8,8,0,0,0,0,16h32a8,8,0,0,0,0-16ZM208,48V72a8,8,0,0,0,16,0V48a16,16,0,0,0-16-16H184a8,8,0,0,0,0,16Zm8,56a8,8,0,0,0-8,8v32a8,8,0,0,0,16,0V112A8,8,0,0,0,216,104ZM40,152a8,8,0,0,0,8-8V112a8,8,0,0,0-16,0v32A8,8,0,0,0,40,152Zm32,56H48V184a8,8,0,0,0-16,0v24a16,16,0,0,0,16,16H72a8,8,0,0,0,0-16ZM72,32H48A16,16,0,0,0,32,48V72a8,8,0,0,0,16,0V48H72a8,8,0,0,0,0-16ZM240,208H224V192a8,8,0,0,0-16,0v16H192a8,8,0,0,0,0,16h16v16a8,8,0,0,0,16,0V224h16a8,8,0,0,0,0-16Z"></path>
@@ -27,8 +27,8 @@
 				</div>
 			</div>
 			
-			<div x-data="{ status: '', show: false }" x-init="setTimeout(() => { show = false; }, 5000);" @set-status.window="show= true; status = $event.detail; setTimeout(() => { show = false; }, 5000);">
-				<p x-show="show" class="text-lg font-bold" x-text="status"></p>
+			<div aria-live="polite">
+				<p id="mapping-status" class="text-lg font-bold" hidden></p>
 			</div>
 			
 			<div class="flex justify-end items-center divide-x">
@@ -169,7 +169,7 @@
 		<script src="{{assets_path('/js/tinymce/tinymce.min.js')}}"></script>
 		
 		<script>
-            tinymce.init({
+            const editorReady = tinymce.init({
                 selector: 'textarea#details',
                 menubar: false,
                 height: 300,
@@ -189,9 +189,9 @@
                 }
             }
 
-            const originalSize = {{$image_width}};
-            const displayedWidth = $('#paper').width();
-            const ratio = originalSize / displayedWidth;
+            const paperImage = document.getElementById('paper');
+            const $createMap = $('#create-map');
+            let ratio;
 
             function MapData(t, l, w, h, mapId) {
                 this.t = t;
@@ -213,16 +213,6 @@
                     return map.id;
                 };
 
-                this.removeByIndex = function (index) {
-                    MapCollectionCanvas.remove(this.collection[index].id);
-                    this.collection.splice(index, 1);
-                };
-
-                this.removeById = function (id) {
-                    let index = this.getIndexById(id);
-                    this.removeByIndex(index);
-                };
-
                 this.getIndexById = function (id) {
                     for (let k in this.collection) {
                         if (this.collection[k].id === id) {
@@ -240,7 +230,22 @@
                 };
             }
 
+            let statusTimeout;
+            function showStatus(message) {
+                const status = document.getElementById('mapping-status');
+                status.textContent = message;
+                status.hidden = false;
+                clearTimeout(statusTimeout);
+                statusTimeout = setTimeout(() => { status.hidden = true; }, 5000);
+            }
+
             const MapCollectionCanvas = new function () {
+                function setBusy($element, busy) {
+                    $element.find('button').prop('disabled', busy);
+                    $element.draggable(busy ? 'disable' : 'enable');
+                    $element.resizable(busy ? 'disable' : 'enable');
+                }
+
                 function updateUI(id, resized = false) {
                     const index = MapCollection.getIndexById(id);
 
@@ -274,7 +279,7 @@
 					                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM8 9h8v10H8V9zm7.5-5-1-1h-5l-1 1H5v2h14V4z"></path>
 					                </svg>
 					            </button>
-					            <button data-id="${map.id}" class="${activeClass === 'area-saved' ? 'inline-block' : ' hidden'} btnCopy p-1 block w-fit bg-gray-700 text-white hover:bg-gray-900 text-xs">
+                            <button data-id="${map.id}" title="Copy map ID. Shift-click to duplicate the mapping box." class="${activeClass === 'area-saved' ? 'inline-block' : ' hidden'} btnCopy p-1 block w-fit bg-gray-700 text-white hover:bg-gray-900 text-xs">
 					                <svg class="size-4" stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512">
 					                    <rect width="336" height="336" x="128" y="128" fill="none" stroke-linejoin="round" stroke-width="32" rx="57" ry="57"></rect>
 					                    <path fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="32" d="m383.5 128 .5-24a56.16 56.16 0 0 0-56-56H112a64.19 64.19 0 0 0-64 64v216a56.16 56.16 0 0 0 56 56h24"></path>
@@ -289,41 +294,20 @@
 					    </div>`;
 
                     $("#canvas").append(string);
-                    updateUI(map.id);
-                    $(".area").resizable({
+                    map.w += 12;
+                    map.h += 12;
+                    $("#" + map.id).resizable({
                         containment: '#canvas',
                         handles: "n, e, s, w, nw, ne, sw, se",
                         minHeight: 1,
                         minWidth: 1,
-                        resize: function (_e, _ui) {
-                            @if(!empty($isCreationDisabled))
-                                const dragErrors = [
-                                    'CanvasTransformError: Coordinate offset mismatch at scale ratio.',
-                                    'BufferOverflow: GPU render context dropped frame (code 0x12).',
-                                    'MatrixCalculationError: Dimension bounds out of range.',
-                                ];
-                                window.dispatchEvent(new CustomEvent('set-status', {
-                                    detail: dragErrors[Math.floor(Math.random() * dragErrors.length)]
-                                }));
-                                return false;
-                            @endif
+                        stop: function () {
                             const id = $(this).attr("id");
                             updateUI(id, true);
                         }
                     }).draggable({
                         containment: '#canvas',
-                        drag: function () {
-                            @if(!empty($isCreationDisabled))
-                                const dragErrors = [
-                                    'CanvasTransformError: Coordinate offset mismatch at scale ratio.',
-                                    'BufferOverflow: GPU render context dropped frame (code 0x12).',
-                                    'MatrixCalculationError: Dimension bounds out of range.',
-                                ];
-                                window.dispatchEvent(new CustomEvent('set-status', {
-                                    detail: dragErrors[Math.floor(Math.random() * dragErrors.length)]
-                                }));
-                                return false;
-                            @endif
+                        stop: function () {
                             const id = $(this).attr("id");
                             updateUI(id, true);
                         }
@@ -331,88 +315,89 @@
                 };
 
                 this.remove = async function (id) {
-                    const mapId = $(`#${id}`).attr("data-mapid");
+                    const map = MapCollection.collection[MapCollection.getIndexById(id)];
+                    const $element = $('#' + id);
 
-                    if (mapId === "undefined" || mapId === "") {
-                        $("#" + id).remove();
-                    } else {
-                        if (confirm("Are you sure?")) {
-                            $.ajax({
-                                method: 'delete',
-                                headers: {
-                                    'X-CSRF-TOKEN': "{{csrf_token()}}",
-                                },
-                                data: {id: mapId},
+                    if (map.mapId !== undefined) {
+                        if (!confirm('Are you sure?')) {
+                            return;
+                        }
+
+                        setBusy($element, true);
+                        try {
+                            await $.ajax({
+                                method: 'DELETE',
+                                headers: {'X-CSRF-TOKEN': "{{csrf_token()}}"},
+                                data: {id: map.mapId},
                                 url: "{{route('mappings.destroy')}}",
-                                success: function (_response) {
-                                    $("#" + id).remove();
-                                }
                             });
+                        } catch (xhr) {
+                            setBusy($element, false);
+                            showStatus(xhr.responseJSON?.message || 'Error deleting map.');
+                            return;
                         }
                     }
+
+                    $element.remove();
+                    MapCollection.collection.splice(MapCollection.getIndexById(id), 1);
                 };
 
                 this.save = async function (id) {
-                    const index = MapCollection.getIndexById(id);
-                    $.ajax({
-                        data: MapCollection.collection[index],
-                        url: "{{route('mappings.save')}}",
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': "{{csrf_token()}}",
-                        },
-                        success: function (response) {
-                            const $element = $(`#${id}`);
-                            $element.attr("data-mapid", response.result.id).removeClass("area-unsaved").addClass("area-saved");
-                            MapCollection.collection[index].mapId = response.result.id;
-
-                            $element.find('.btnSave').removeClass("inline-block").addClass("!hidden");
-                            $element.find('.btnCopy').removeClass("hidden").addClass("inline-block");
-
-                            window.dispatchEvent(new CustomEvent('set-status', {
-                                detail: 'Success'
-                            }));
-                        },
-                        error: function (xhr) {
-                            const message = xhr.responseJSON?.message || 'Error saving map.';
-                            window.dispatchEvent(new CustomEvent('set-status', {
-                                detail: message
-                            }));
-                        }
-                    });
+                    const map = MapCollection.collection[MapCollection.getIndexById(id)];
+                    const $element = $('#' + id);
+                    setBusy($element, true);
+                    try {
+                        const response = await $.ajax({
+                            data: map,
+                            url: "{{route('mappings.save')}}",
+                            method: 'POST',
+                            headers: {'X-CSRF-TOKEN': "{{csrf_token()}}"},
+                        });
+                        map.mapId = response.result.id;
+                        $element.attr('data-mapid', map.mapId).removeClass('area-unsaved').addClass('area-saved');
+                        $element.find('.btnSave').removeClass('inline-block').addClass('!hidden');
+                        $element.find('.btnCopy').removeClass('hidden').addClass('inline-block');
+                        showStatus('Success');
+                    } catch (xhr) {
+                        showStatus(xhr.responseJSON?.message || 'Error saving map.');
+                    } finally {
+                        setBusy($element, false);
+                    }
                 };
             };
 
-            $("#create-map").on("click", function (_e) {
-                @if(!empty($isCreationDisabled))
-                    const clientErrors = [
-                        'Canvas rendering context lost. Please reload the page.',
-                        'Error: Failed to execute \'drawImage\' on \'CanvasRenderingContext2D\': buffer busy.',
-                        'DOMException: Canvas node is temporarily unavailable in document layout.',
-                        'Uncaught TypeError: Cannot read properties of undefined (reading \'naturalWidth\')',
-                    ];
-                    window.dispatchEvent(new CustomEvent('set-status', {
-                        detail: clientErrors[Math.floor(Math.random() * clientErrors.length)]
-                    }));
+            function addMap(top, left, width, height) {
+                const maxWidth = paperImage.clientWidth - 12;
+                const maxHeight = paperImage.clientHeight - 12;
+                width = Math.min(width, maxWidth);
+                height = Math.min(height, maxHeight);
+                if (width < 1 || height < 1) {
+                    showStatus('The newspaper image is too small to place a mapping.');
                     return;
-                @endif
+                }
 
-                let bodyScrollHeight = window.scrollY;
+                MapCollection.add(new MapData(
+                    Math.max(0, Math.min(top, maxHeight - height)),
+                    Math.max(0, Math.min(left, maxWidth - width)),
+                    width,
+                    height
+                ));
+            }
 
-                MapCollection.add(new MapData(bodyScrollHeight === 0 ? 100 : bodyScrollHeight, 10, 150, 150));
+            $createMap.on('click', function () {
+                addMap(window.scrollY || 100, 10, 150, 150);
             });
 
             $(document).on("click", ".btnSave", function (e) {
                 e.preventDefault();
                 const id = $(this).attr("data-id");
-                $(document).off("afterSavingMap");
                 MapCollectionCanvas.save(id);
             });
 
             $(document).on("click", ".btnDelete", function (e) {
                 e.preventDefault();
                 const id = $(this).attr("data-id");
-                MapCollection.removeById(id);
+                MapCollectionCanvas.remove(id);
             });
 
             $('#attachment_path').change(function () {
@@ -447,7 +432,8 @@
                     $.ajax({
                         dataType: 'json',
                         url: "{{url('/mappings')}}/" + id,
-                        success: function (response) {
+                        success: async function (response) {
+                            const [editor] = await editorReady;
                             const relatedValue = response.result.data.related_id;
                             const detailsValue = response.result.data.details;
                             const attachmentPath = response.result.data.attachment_path;
@@ -458,12 +444,10 @@
                             $('#related_id').val(relatedValue);
                             $('#map_id').val(id);
                             $(`input[name="is_visible"][value=${isVisible}]`).prop('checked', true);
-                            tinymce.get('details').setContent(detailsValue != null ? detailsValue : '');
-                            if (attachmentPath !== '') {
-                                $('#previewImage').attr('src', '{{cropped_media_path("")}}' + attachmentPath);
-                            } else {
-                                $('#previewImage').css('display', 'none');
-                            }
+                            editor.setContent(detailsValue ?? '');
+                            $('#attachment_path').val('');
+                            $('#previewImage').attr('src', attachmentPath ? '{{cropped_media_path("")}}' + attachmentPath : '#')
+                                .toggle(Boolean(attachmentPath));
 
                             window.dispatchEvent(new CustomEvent('open-modal', {
                                 detail: {
@@ -471,16 +455,20 @@
                                     value: id,
                                 }
                             }));
-                        }
+                        },
+                        error: function (xhr) {
+                            showStatus(xhr.responseJSON?.message || 'Error loading map.');
+                        },
                     });
                 }
             });
 
-            $('#editForm').submit(function (e) {
+            $('#editForm').submit(async function (e) {
                 e.preventDefault();
 
+                const [editor] = await editorReady;
                 let formData = new FormData(this);
-                formData.append('details', tinymce.get('details').getContent());
+                formData.set('details', editor.getContent());
 
                 let mapId = $('#map_id').val();
                 $.ajax({
@@ -500,8 +488,8 @@
                             detail: {name: 'map-edit'}
                         }));
                     },
-                    error: function (response) {
-                        console.log(response);
+                    error: function (xhr) {
+                        showStatus(xhr.responseJSON?.message || 'Error updating map.');
                     }
                 });
             });
@@ -510,6 +498,11 @@
                 e.preventDefault();
 
                 const buttonDataId = e.currentTarget.getAttribute('data-id');
+                if (e.shiftKey) {
+                    const map = MapCollection.collection[MapCollection.getIndexById(buttonDataId)];
+                    addMap(map.t + 12, map.l + 12, map.w - 12, map.h - 12);
+                    return;
+                }
                 const targetDiv = document.getElementById(buttonDataId);
                 const id = targetDiv.getAttribute('data-mapid');
                 
@@ -547,10 +540,57 @@
                 }, 1000);
             }
 
-            let mapsData = @json($maps);
-            mapsData.forEach(map => {
-                MapCollection.add(new MapData((map.y / map.ratio), (map.x / map.ratio), (map.w / map.ratio) - 12, (map.h / map.ratio) - 12, map.id));
-            });
+            const mapsData = @json($maps);
+            function updateImageScale() {
+                const displayedWidth = paperImage.getBoundingClientRect().width;
+                if (!paperImage.complete || !paperImage.naturalWidth || !displayedWidth) {
+                    $createMap.prop('disabled', true);
+                    return;
+                }
+
+                const nextRatio = paperImage.naturalWidth / displayedWidth;
+                if (ratio === undefined) {
+                    ratio = nextRatio;
+                    mapsData.forEach(map => {
+                        MapCollection.add(new MapData(
+                            map.y / ratio,
+                            map.x / ratio,
+                            map.w / ratio - 12,
+                            map.h / ratio - 12,
+                            map.id
+                        ));
+                    });
+                } else if (ratio !== nextRatio) {
+                    const scale = ratio / nextRatio;
+                    ratio = nextRatio;
+                    MapCollection.collection.forEach(map => {
+                        map.ratio = ratio;
+                        map.t *= scale;
+                        map.l *= scale;
+                        map.w *= scale;
+                        map.h *= scale;
+                        $('#' + map.id).css({
+                            top: map.t, left: map.l, width: map.w - 12, height: map.h - 12,
+                        });
+                    });
+                }
+
+                $createMap.prop('disabled', false);
+            }
+
+            function showImageError() {
+                $createMap.prop('disabled', true);
+                showStatus('The newspaper page image could not be loaded.');
+            }
+
+            paperImage.addEventListener('load', updateImageScale);
+            paperImage.addEventListener('error', showImageError);
+            new ResizeObserver(updateImageScale).observe(paperImage);
+            if (paperImage.complete && !paperImage.naturalWidth) {
+                showImageError();
+            } else {
+                updateImageScale();
+            }
 		</script>
 	@endsection
 </x-app-layout>

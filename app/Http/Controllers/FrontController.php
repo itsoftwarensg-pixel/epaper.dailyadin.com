@@ -54,7 +54,7 @@ class FrontController extends Controller
                     'pages.category' => fn($q) => $q->orderBy('order'),
                     'edition'
                 ])
-                    ->where('is_published', 1)
+                    ->where('is_published', 1)->whereHas('pages')
                     ->where('edition_id', $latestEdition->id)
                     ->whereDate('date', '<=', now())
                     ->latest('date')
@@ -63,7 +63,7 @@ class FrontController extends Controller
             }
 
             return Paper::with(['pages', 'edition'])
-                ->where('is_published', 1)
+                ->where('is_published', 1)->whereHas('pages')
                 ->when($edition_id, fn($q) => $q->where('edition_id', $edition_id))
                 ->when($date && is_valid_date($date), fn($q) => $q->where('date', $date))
                 ->latest('date')
